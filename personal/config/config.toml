@@ -1,0 +1,43 @@
+# Basic Memory Configuration Template
+# Copy this file to ~/.basic-memory/config.toml and customize
+
+# Knowledge base directory (default: ~/basic-memory)
+# home = "~/basic-memory"
+
+# Semantic search configuration
+[semantic_search]
+# Enable semantic search (default: true)
+enabled = true
+
+# Embedding provider: "openai" or "fastembed" (default: openai if OPENAI_API_KEY is set, otherwise fastembed)
+provider = "openai"
+
+# OpenAI model for embeddings (default: text-embedding-3-small)
+# openai_model = "text-embedding-3-small"
+
+# FastEmbed model for local embeddings (default: BAAI/bge-small-en-v1.5)
+# fastembed_model = "BAAI/bge-small-en-v1.5"
+
+# Database configuration
+[database]
+# Database type: "sqlite" (default for personal)
+type = "sqlite"
+
+# SQLite database path (default: ~/.basic-memory/basic-memory.db)
+# path = "~/.basic-memory/basic-memory.db"
+
+# Sync configuration
+[sync]
+# Watch for file changes (default: true)
+watch = true
+
+# Debounce time in milliseconds (default: 500)
+# debounce_ms = 500
+
+# Logging configuration
+[logging]
+# Log level: "debug", "info", "warning", "error" (default: info)
+level = "info"
+
+# Log file path (default: ~/.basic-memory/logs/basic-memory.log)
+# file = "~/.basic-memory/logs/basic-memory.log"

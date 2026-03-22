@@ -196,3 +196,16 @@ terraform.tfstate.*
 *.tfvars
 *.tfvars.json
 bun.lock
+
+# Basic Memory
+.basic-memory/
+basic-memory/
+*.db
+*.db-journal
+
+# Secrets and credentials (production)
+*.pem
+*.key
+secrets/
+credentials/
+kipon-basic-memory.pem

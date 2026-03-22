@@ -1,0 +1,14 @@
+{
+  "$schema": "https://claude.ai/schema/settings.json",
+  "mcpServers": {
+    "basic-memory": {
+      "command": "uvx",
+      "args": ["basic-memory", "mcp"],
+      "env": {
+        "BASIC_MEMORY_HOME": "~/basic-memory",
+        "BASIC_MEMORY_SEMANTIC_SEARCH_ENABLED": "true",
+        "BASIC_MEMORY_SEMANTIC_EMBEDDING_PROVIDER": "openai"
+      }
+    }
+  }
+}

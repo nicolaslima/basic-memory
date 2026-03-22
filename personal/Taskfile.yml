@@ -1,0 +1,256 @@
+version: '3'
+
+env:
+  BASIC_MEMORY_HOME:
+    sh: echo "${BASIC_MEMORY_HOME:-$HOME/basic-memory}"
+  BASIC_MEMORY_CONFIG:
+    sh: echo "${BASIC_MEMORY_CONFIG:-$HOME/.basic-memory}"
+
+tasks:
+  # Setup tasks
+  setup:
+    desc: "Complete Basic Memory personal setup"
+    deps:
+      - install
+      - configure
+    cmds:
+      - echo "✓ Basic Memory setup complete!"
+      - echo ""
+      - task: env:show
+
+  install:
+    desc: "Install Basic Memory via uv"
+    cmds:
+      - |
+        if command -v basic-memory &> /dev/null; then
+          echo "Basic Memory already installed: $(basic-memory --version)"
+        else
+          echo "Installing Basic Memory..."
+          uv tool install basic-memory
+        fi
+      - basic-memory --version
+
+  configure:
+    desc: "Configure Basic Memory directories and environment"
+    deps:
+      - create-dirs
+      - create-config
+    cmds:
+      - |
+        if [ -z "$OPENAI_API_KEY" ]; then
+          echo "⚠️  OPENAI_API_KEY not set. Semantic search will use FastEmbed (local)."
+        else
+          echo "✓ OPENAI_API_KEY is set."
+        fi
+
+  create-dirs:
+    desc: "Create knowledge base and config directories"
+    internal: true
+    cmds:
+      - mkdir -p "$BASIC_MEMORY_HOME"
+      - mkdir -p "$BASIC_MEMORY_CONFIG"
+      - chmod 700 "$BASIC_MEMORY_CONFIG"
+      - echo "✓ Directories created"
+
+  create-config:
+    desc: "Create initial configuration if missing"
+    internal: true
+    cmds:
+      - |
+        CONFIG_FILE="$BASIC_MEMORY_CONFIG/config.json"
+        if [ ! -f "$CONFIG_FILE" ]; then
+          cat > "$CONFIG_FILE" << 'EOF'
+        {
+          "projects": {
+            "main": {
+              "path": "'"$BASIC_MEMORY_HOME"'"
+            }
+          },
+          "default_project": "main"
+        }
+        EOF
+          echo "✓ Configuration created: $CONFIG_FILE"
+        else
+          echo "✓ Configuration exists: $CONFIG_FILE"
+        fi
+
+  # Validation tasks
+  validate:
+    desc: "Validate Basic Memory installation and configuration"
+    deps:
+      - validate-installation
+      - validate-configuration
+      - validate-mcp
+    cmds:
+      - echo ""
+      - echo "=== Validation Complete ==="
+      - task: env:show
+
+  validate-installation:
+    desc: "Check Basic Memory installation"
+    internal: true
+    cmds:
+      - |
+        if command -v basic-memory &> /dev/null; then
+          echo "✓ Basic Memory: $(basic-memory --version)"
+        else
+          echo "✗ Basic Memory not installed"
+          exit 1
+        fi
+      - |
+        if command -v uv &> /dev/null; then
+          echo "✓ uv: $(uv --version)"
+        else
+          echo "✗ uv not installed"
+          exit 1
+        fi
+
+  validate-configuration:
+    desc: "Check Basic Memory configuration"
+    internal: true
+    cmds:
+      - |
+        if [ -d "$BASIC_MEMORY_CONFIG" ]; then
+          echo "✓ Config directory: $BASIC_MEMORY_CONFIG"
+        else
+          echo "✗ Config directory missing"
+          exit 1
+        fi
+      - |
+        if [ -d "$BASIC_MEMORY_HOME" ]; then
+          echo "✓ Knowledge base: $BASIC_MEMORY_HOME"
+        else
+          echo "✗ Knowledge base missing"
+          exit 1
+        fi
+      - |
+        if [ -f "$BASIC_MEMORY_CONFIG/config.json" ]; then
+          echo "✓ Configuration file exists"
+        else
+          echo "⚠ Configuration file missing (will be created on first run)"
+        fi
+
+  validate-mcp:
+    desc: "Check MCP configuration"
+    internal: true
+    cmds:
+      - |
+        CLAUDE_SETTINGS="$HOME/.claude/settings.json"
+        if [ -f "$CLAUDE_SETTINGS" ] && grep -q "basic-memory" "$CLAUDE_SETTINGS" 2>/dev/null; then
+          echo "✓ MCP configured for Claude Code"
+        else
+          echo "⚠ MCP not configured for Claude Code"
+          echo "  Run: task configure-mcp"
+        fi
+
+  # MCP configuration
+  configure-mcp:
+    desc: "Configure Claude Code to use Basic Memory MCP"
+    cmds:
+      - ./scripts/configure-mcp.sh
+
+  # Environment tasks
+  env:show:
+    desc: "Show Basic Memory environment variables"
+    cmds:
+      - echo "=== Environment Variables ==="
+      - echo "BASIC_MEMORY_HOME: ${BASIC_MEMORY_HOME}"
+      - echo "BASIC_MEMORY_CONFIG: ${BASIC_MEMORY_CONFIG}"
+      - |
+        if [ -n "$OPENAI_API_KEY" ]; then
+          echo "OPENAI_API_KEY: <set>"
+        else
+          echo "OPENAI_API_KEY: <not set>"
+        fi
+      - |
+        if [ -n "$BASIC_MEMORY_SEMANTIC_EMBEDDING_PROVIDER" ]; then
+          echo "EMBEDDING_PROVIDER: ${BASIC_MEMORY_SEMANTIC_EMBEDDING_PROVIDER}"
+        else
+          echo "EMBEDDING_PROVIDER: auto-detected"
+        fi
+
+  env:export:
+    desc: "Export Basic Memory environment variables to shell profile"
+    cmds:
+      - |
+        SHELL_PROFILE=""
+        if [ -f "$HOME/.zshrc" ]; then
+          SHELL_PROFILE="$HOME/.zshrc"
+        elif [ -f "$HOME/.bashrc" ]; then
+          SHELL_PROFILE="$HOME/.bashrc"
+        fi
+
+        if [ -z "$SHELL_PROFILE" ]; then
+          echo "No shell profile found (.zshrc or .bashrc)"
+          exit 1
+        fi
+
+        echo "" >> "$SHELL_PROFILE"
+        echo "# Basic Memory Configuration" >> "$SHELL_PROFILE"
+        echo "export BASIC_MEMORY_HOME=\"$HOME/basic-memory\"" >> "$SHELL_PROFILE"
+        echo "export BASIC_MEMORY_SEMANTIC_SEARCH_ENABLED=true" >> "$SHELL_PROFILE"
+
+        if [ -n "$OPENAI_API_KEY" ]; then
+          echo "export BASIC_MEMORY_SEMANTIC_EMBEDDING_PROVIDER=openai" >> "$SHELL_PROFILE"
+        else
+          echo "export BASIC_MEMORY_SEMANTIC_EMBEDDING_PROVIDER=fastembed" >> "$SHELL_PROFILE"
+        fi
+
+        echo "✓ Environment variables added to $SHELL_PROFILE"
+        echo ""
+        echo "Run: source $SHELL_PROFILE"
+
+  # Backup tasks
+  backup:
+    desc: "Backup Basic Memory knowledge base"
+    cmds:
+      - |
+        BACKUP_DIR="$HOME/basic-memory-backups"
+        BACKUP_FILE="basic-memory-$(date +%Y%m%d-%H%M%S).tar.gz"
+        mkdir -p "$BACKUP_DIR"
+        tar -czf "$BACKUP_DIR/$BACKUP_FILE" -C "$HOME" "$(basename $BASIC_MEMORY_HOME)"
+        echo "✓ Backup created: $BACKUP_DIR/$BACKUP_FILE"
+        echo "  Size: $(du -h "$BACKUP_DIR/$BACKUP_FILE" | cut -f1)"
+
+  restore:
+    desc: "Restore Basic Memory from backup"
+    params:
+      - BACKUP_FILE
+    cmds:
+      - |
+        if [ -z "{{.BACKUP_FILE}}" ]; then
+          echo "Usage: task restore BACKUP_FILE=/path/to/backup.tar.gz"
+          exit 1
+        fi
+        if [ ! -f "{{.BACKUP_FILE}}" ]; then
+          echo "Backup file not found: {{.BACKUP_FILE}}"
+          exit 1
+        fi
+        echo "Restoring from {{.BACKUP_FILE}}..."
+        tar -xzf "{{.BACKUP_FILE}}" -C "$HOME"
+        echo "✓ Restore complete"
+
+  # Sync tasks
+  sync:
+    desc: "Sync Basic Memory files to database"
+    cmds:
+      - basic-memory sync
+
+  status:
+    desc: "Show Basic Memory status"
+    cmds:
+      - basic-memory status
+
+  doctor:
+    desc: "Run Basic Memory health check"
+    cmds:
+      - basic-memory doctor
+
+  # Cleanup tasks
+  clean:
+    desc: "Clean Basic Memory cache and temporary files"
+    cmds:
+      - rm -rf "$BASIC_MEMORY_CONFIG/cache" 2>/dev/null || true
+      - rm -rf "$BASIC_MEMORY_CONFIG/logs"/*.log 2>/dev/null || true
+      - rm -rf /tmp/basic-memory-* 2>/dev/null || true
+      - echo "✓ Cache cleaned"
