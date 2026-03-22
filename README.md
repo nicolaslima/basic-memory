@@ -9,6 +9,28 @@ Este repositório configura o Basic Memory para dois ambientes:
 
 Basic Memory é um sistema de gestão de conhecimento local-first que permite persistir conhecimento através de conversas com assistentes de IA como Claude Code e Codex CLI. Armazena tudo em arquivos Markdown simples no seu computador.
 
+## Instalação Rápida
+
+### Opção 1: One-liner (Recomendado)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nicolaslima/basic-memory/main/scripts/install.sh | bash
+```
+
+### Opção 2: Com GitHub CLI
+
+```bash
+gh api repos/nicolaslima/basic-memory/contents/scripts/install.sh --jq '.content' | base64 -d | bash
+```
+
+### Opção 3: Clone Manual
+
+```bash
+git clone https://github.com/nicolaslima/basic-memory.git
+cd basic-memory
+./scripts/install.sh
+```
+
 ## Arquitetura
 
 ```
@@ -77,6 +99,9 @@ task deploy
 
 ```
 basic-memory/
+├── scripts/
+│   ├── install.sh            # Script de instalação remota
+│   └── gh-install.sh         # Instalação via gh-cli
 ├── personal/                 # Setup local
 │   ├── scripts/              # Scripts de instalação e configuração
 │   ├── config/               # Templates de configuração
